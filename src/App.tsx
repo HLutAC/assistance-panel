@@ -54,7 +54,7 @@ const App: React.FC = () => {
   const [pageSize, setPageSize] = useState(50);
   const [escuela, setEscuela] = useState('Todas');
   const [escuelas, setEscuelas] = useState<string[]>([]);
-  const [fecha, setFecha] = useState('');
+  const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
   const [analyticsSearch, setAnalyticsSearch] = useState('');
 
   useEffect(() => {
@@ -268,7 +268,8 @@ const App: React.FC = () => {
       </div>
 
       {/* Primary Application Stage */}
-      <div className="flex-1 overflow-hidden relative z-10 flex flex-col items-center py-2 md:py-4">
+      <div className="flex-1 relative z-10 flex flex-col items-center py-2 md:py-4">
+
         <div className="w-full max-w-[98%] h-full md:h-[calc(100vh-80px)] polaris-glass p-4 md:p-10 flex flex-col animate-in slide-in-from-bottom-4 duration-700">
           
           {/* Module Stage Container */}

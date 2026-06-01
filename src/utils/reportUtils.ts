@@ -1,11 +1,12 @@
 import { jsPDF } from 'jspdf';
 
-export const generateNativePDF = (summary: any, charts: any, selectedDate: string, individualData?: any, globalEvents?: any[]) => {
+export const generateNativePDF = (summary: any, charts: any, selectedDate: string, individualData?: any, globalEvents: any[] = [], isPreview: boolean = false) => {
   const doc = new jsPDF('p', 'mm', 'a4');
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 20;
+  const margin = 25;
   const contentWidth = pageWidth - (margin * 2);
+
 
   const colors = {
     primary: [15, 23, 42],        // Slate-900 (Deep blue-black)
@@ -23,68 +24,78 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
 
   const drawWatermark = () => {
     doc.saveGraphicsState();
-    doc.setGState(new (doc as any).GState({ opacity: 0.03 }));
-    doc.setFont("helvetica", "bold");
+    doc.setGState(new (doc as any).GState({ opacity: 0.05 }));
+    doc.setTextColor(150, 150, 150);
     doc.setFontSize(60);
-    doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-    doc.text("UNAM AUDIT", pageWidth / 2, pageHeight / 2, { align: 'center', angle: 45 });
+    doc.setFont("helvetica", "bold");
+    doc.text("AUDIT SYSTEM", pageWidth / 2, pageHeight / 2, {
+      align: "center",
+      angle: 45
+    });
     doc.restoreGraphicsState();
   };
 
+
   const drawHeader = (title: string, subtitle: string) => {
-    // Top Accent Bar
-    doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-    doc.rect(0, 0, pageWidth, 15, 'F');
-    
-    // Header Content
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(8);
+    // Top Logo Placeholder / Header
+    // University Name on the Left
+    doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
+    doc.setFontSize(14);
     doc.setFont("helvetica", "bold");
-    doc.text("SISTEMA DE GESTIÓN DE ACCESOS - SMARTACCESS V5.0", margin, 10);
-    doc.text("ID_NODE: UNAM_MOQ_01", pageWidth - margin, 10, { align: 'right' });
+    doc.text("SISTEMA CENTRAL DE CONTROL DE ACCESOS", margin, 35);
+    
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
+    doc.text("SISTEMA DE GESTIÓN DE ACCESOS", margin, 40);
 
     // Title Block
     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
     doc.setFontSize(28);
     doc.setFont("helvetica", "bold");
-    doc.text(title, margin, 35);
+    doc.text(title, margin, 55);
+    
+    // Accent Line under title
+    doc.setFillColor(colors.accent[0], colors.accent[1], colors.accent[2]);
+    doc.rect(margin, 58, 15, 1.5, 'F');
     
     doc.setFontSize(9);
     doc.setTextColor(colors.accent[0], colors.accent[1], colors.accent[2]);
-    doc.text(subtitle.toUpperCase(), margin, 41);
+    doc.text(subtitle.toUpperCase(), margin + 18, 59.5);
 
     // Metadata Right Column
     doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
     doc.setFontSize(7);
-    doc.text("FECHA EMISIÓN", pageWidth - margin, 25, { align: 'right' });
+    doc.text("FECHA EMISIÓN", pageWidth - margin, 35, { align: 'right' });
     doc.setTextColor(colors.text[0], colors.text[1], colors.text[2]);
     doc.setFontSize(9);
-    doc.text(new Date().toLocaleString(), pageWidth - margin, 30, { align: 'right' });
+    doc.text(new Date().toLocaleString(), pageWidth - margin, 40, { align: 'right' });
     
     doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
     doc.setFontSize(7);
-    doc.text("RANGO DE CONSULTA", pageWidth - margin, 37, { align: 'right' });
+    doc.text("RANGO DE CONSULTA", pageWidth - margin, 48, { align: 'right' });
     doc.setTextColor(colors.accent[0], colors.accent[1], colors.accent[2]);
     doc.setFontSize(9);
-    doc.text(selectedDate || "HISTÓRICO_FULL", pageWidth - margin, 42, { align: 'right' });
+    doc.text(selectedDate || "HISTÓRICO_COMPLETO", pageWidth - margin, 53, { align: 'right' });
 
     // separator
     doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2]);
-    doc.setLineWidth(0.5);
-    doc.line(margin, 48, pageWidth - margin, 48);
+    doc.setLineWidth(0.2);
+    doc.line(margin, 65, pageWidth - margin, 65);
   };
 
   const drawFooter = (page: number, total: number) => {
     doc.setPage(page);
     doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2]);
-    doc.line(margin, pageHeight - 20, pageWidth - margin, pageHeight - 20);
+    doc.line(margin, pageHeight - margin, pageWidth - margin, pageHeight - margin);
     
     doc.setFontSize(7);
     doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
-    doc.text("DOC_HASH: " + Math.random().toString(36).substring(2, 15).toUpperCase(), margin, pageHeight - 12);
-    doc.text(`PÁGINA ${page} DE ${total}`, pageWidth - margin, pageHeight - 12, { align: 'right' });
-    doc.text("Este documento es confidencial y para uso exclusivo de UNAM.", pageWidth/2, pageHeight - 12, { align: 'center' });
+
+    doc.text(`PÁGINA ${page} DE ${total}`, pageWidth - margin, pageHeight - (margin / 2), { align: 'right' });
+    doc.text("Este documento es confidencial y para uso exclusivo.", pageWidth/2, pageHeight - (margin / 2), { align: 'center' });
   };
+
 
   if (individualData) {
     // ==========================================
@@ -99,38 +110,47 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
 
     // User Profile Box
     doc.setFillColor(colors.bgLight[0], colors.bgLight[1], colors.bgLight[2]);
-    doc.roundedRect(margin, 55, contentWidth, 45, 3, 3, 'F');
+    doc.roundedRect(margin, 72, contentWidth, 38, 4, 4, 'F');
     
-    // Avatar Placeholder
+    // Avatar Placeholder (Matching Web Blue Circle)
     doc.setFillColor(colors.accent[0], colors.accent[1], colors.accent[2]);
-    doc.roundedRect(margin + 8, 62, 30, 30, 2, 2, 'F');
+    doc.roundedRect(margin + 8, 77, 28, 28, 3, 3, 'F');
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(18);
-    doc.text(p.nombre[0] + p.apellido[0], margin + 23, 81, { align: 'center' });
+    doc.setFontSize(16);
+    doc.text(p.nombre[0] + p.apellido[0], margin + 22, 95, { align: 'center' });
 
     // Profile Info
     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
     doc.setFontSize(16);
-    doc.text(`${p.nombre} ${p.apellido}`.toUpperCase(), margin + 45, 68);
+    doc.setFont("helvetica", "bold");
+    doc.text(`${p.nombre} ${p.apellido}`.toUpperCase(), margin + 45, 83);
     
-    doc.setFontSize(10);
+    doc.setFontSize(9);
     doc.setTextColor(colors.accent[0], colors.accent[1], colors.accent[2]);
-    doc.text(p.escuela.toUpperCase(), margin + 45, 74);
+    doc.text(p.escuela.toUpperCase(), margin + 45, 89);
 
-    doc.setFontSize(8);
+    doc.setFontSize(7);
     doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
-    doc.text(`DNI / CÓDIGO:`, margin + 45, 82);
+    doc.text(`DNI / CÓDIGO:`, margin + 45, 96);
     doc.setTextColor(colors.text[0], colors.text[1], colors.text[2]);
-    doc.text(p.id, margin + 70, 82);
+    doc.setFontSize(9);
+    doc.text(p.id, margin + 65, 96);
 
     doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
-    doc.text(`ESTADO SISTEMA:`, margin + 45, 88);
+    doc.setFontSize(7);
+    doc.text(`ESTADO:`, margin + 45, 102);
     doc.setTextColor(colors.success[0], colors.success[1], colors.success[2]);
-    doc.text("VERIFICADO / ACTIVO", margin + 70, 88);
+    doc.setFontSize(9);
+    doc.text("VERIFICADO / ACTIVO", margin + 65, 102);
+
+
+
 
     // Stats Grid
     const statW = contentWidth / 3;
-    const statsY = 105;
+    const statsY = 112;
+
+
     [
       { label: "INGRESOS", value: s.ingresos, color: colors.success },
 
@@ -150,7 +170,7 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     });
 
     // Visual Activity Chart (Individual)
-    const indChartY = 110;
+    const indChartY = 140;
     doc.setFontSize(9);
     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
     doc.text("FRECUENCIA DE ACCESO DIARIA (FILTRADO)", margin, indChartY);
@@ -163,6 +183,8 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     const timelineW = contentWidth;
     const timelineH = 15;
     const timelineY = indChartY + 8;
+
+
     
     doc.setFillColor(colors.bgLight[0], colors.bgLight[1], colors.bgLight[2]);
     doc.roundedRect(margin, timelineY, timelineW, timelineH, 2, 2, 'F');
@@ -190,22 +212,38 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     });
 
     // Timeline Log
-    doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-    doc.setFontSize(10);
-    doc.text("CRONOLOGÍA DE MOVIMIENTOS", margin, 145);
+    const logTableY = 175;
+    doc.text("CRONOLOGÍA DETALLADA DE MOVIMIENTOS", margin, logTableY);
+
+    
+    // Simple Legend for Timeline (Higher and distinct)
+    doc.setFontSize(7);
+    doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
+    doc.text("LÉGENDA:", pageWidth - margin - 55, logTableY);
+    
+    doc.setFillColor(colors.success[0], colors.success[1], colors.success[2]);
+    doc.circle(pageWidth - margin - 40, logTableY - 1, 1, 'F');
+    doc.text("INGRESOS", pageWidth - margin - 37, logTableY);
+    
+    doc.setFillColor(colors.warning[0], colors.warning[1], colors.warning[2]);
+    doc.circle(pageWidth - margin - 20, logTableY - 1, 1, 'F');
+    doc.text("SALIDAS", pageWidth - margin - 17, logTableY);
+
     
     // Table Header
     doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-    doc.rect(margin, 145, contentWidth, 8, 'F');
+    doc.rect(margin, logTableY + 4, contentWidth, 8, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(7);
-    doc.text("MARCA DE TIEMPO (TIMESTAMP)", margin + 5, 150.5);
-    doc.text("OPERACIÓN", pageWidth/2, 150.5, { align: 'center' });
-    doc.text("PUNTO DE CONTROL / NODO", pageWidth - margin - 5, 150.5, { align: 'right' });
+    doc.text("MARCA DE TIEMPO (TIMESTAMP)", margin + 5, logTableY + 9.5);
+    doc.text("OPERACIÓN", pageWidth/2, logTableY + 9.5, { align: 'center' });
+    doc.text("PUNTO DE CONTROL / NODO", pageWidth - margin - 5, logTableY + 9.5, { align: 'right' });
 
-    let rowY = 158;
-    e.slice(0, 15).forEach((ev: any, i: number) => {
+    let rowY = logTableY + 18;
+    // Reducir a 10 registros para evitar colisión con el pie de página
+    e.slice(0, 10).forEach((ev: any, i: number) => {
       doc.setFontSize(8);
+
       doc.setTextColor(colors.text[0], colors.text[1], colors.text[2]);
       doc.text(ev.t, margin + 5, rowY);
       
@@ -233,41 +271,56 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     drawWatermark();
     drawHeader("REPORTE_GERENCIAL", "Análisis Estadístico de Operaciones");
 
-    // KPI Section
     const kpiW = contentWidth / 4;
-    const kpiY = 55;
+    const kpiY = 75; 
     const kpis = [
-      { label: "INGRESOS", val: summary?.ingresos || 0, col: colors.success },
-
-      { label: "SALIDAS", val: summary?.salidas || 0, col: colors.warning },
-
-      { label: "USUARIOS ÚN.", val: charts?.summary?.unique_users || 0, col: colors.primary },
-      { label: "HORA PICO", val: charts?.summary?.peak_hour || "N/A", col: colors.warning }
+      { label: "TOTAL INGRESOS", val: summary?.ingresos || 0, col: colors.success },
+      { label: "TOTAL SALIDAS", val: summary?.salidas || 0, col: colors.warning },
+      { label: "USUARIOS ÚNICOS", val: charts?.summary?.unique_users || 0, col: colors.primary },
+      { label: "HORA PICO", val: charts?.summary?.peak_hour || "N/A", col: colors.accent }
     ];
 
     kpis.forEach((k, i) => {
       const x = margin + (i * kpiW);
       doc.setFillColor(colors.bgLight[0], colors.bgLight[1], colors.bgLight[2]);
-      doc.roundedRect(x, kpiY, kpiW - 4, 30, 2, 2, 'F');
+      doc.roundedRect(x, kpiY, kpiW - 5, 28, 4, 4, 'F');
       
       doc.setFontSize(6);
+      doc.setFont("helvetica", "bold");
       doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
       doc.text(k.label, x + 5, kpiY + 8);
       
-      doc.setFontSize(16);
+      doc.setFontSize(18);
       doc.setTextColor(k.col[0], k.col[1], k.col[2]);
       doc.text(String(k.val), x + 5, kpiY + 20);
       
-      doc.setFontSize(5);
+      doc.setFontSize(6);
       doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
-      doc.text("METRICA_VERIFICADA", x + 5, kpiY + 26);
+      doc.setFont("helvetica", "normal");
+      doc.text("Dato verificado por el sistema", x + 5, kpiY + 24);
+
     });
 
     // Main Chart: Hourly Distribution
-    const chartY = 100;
+    const chartY = 115;
     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
     doc.setFontSize(12);
-    doc.text("DISTRIBUCIÓN DE CARGA HORARIA", margin, chartY);
+    doc.text("DISTRIBUCIÓN DE CARGA HORARIA (POR HORAS)", margin, chartY);
+
+    
+    // Legend for Hourly Distribution
+    const legendY = chartY - 5;
+    doc.setFontSize(7);
+    
+    doc.setFillColor(colors.success[0], colors.success[1], colors.success[2]);
+    doc.rect(pageWidth - margin - 50, legendY, 3, 3, 'F');
+    doc.setTextColor(colors.text[0], colors.text[1], colors.text[2]);
+    doc.text("INGRESOS", pageWidth - margin - 45, legendY + 2.5);
+    
+    doc.setFillColor(colors.warning[0], colors.warning[1], colors.warning[2]);
+    doc.rect(pageWidth - margin - 25, legendY, 3, 3, 'F');
+    doc.text("SALIDAS", pageWidth - margin - 20, legendY + 2.5);
+
     
     const chartH = 50;
     const hData = charts?.hourly || [];
@@ -300,7 +353,8 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
       if (i % 4 === 0) {
         doc.setFontSize(6);
         doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
-        doc.text(d.hora.split(':')[0], x, chartY + 15 + chartH);
+        doc.text(d.hora, x, chartY + 15 + chartH);
+
       }
     });
 
@@ -308,7 +362,13 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     const laneY = 175;
     doc.setTextColor(colors.primary[0], colors.primary[1], colors.primary[2]);
     doc.setFontSize(12);
-    doc.text("USO DE CARRILES / PUNTOS DE CONTROL", margin, laneY);
+    doc.text("USO DE CARRILES (PUNTOS DE CONTROL)", margin, laneY);
+
+    
+    doc.setFontSize(7);
+    doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
+    doc.text("Volumen total de movimientos detectados por cada carril físico.", margin, laneY + 5);
+
     
     const lanes = (charts?.lane || []).slice(0, 6);
     const maxLane = Math.max(...lanes.map((l: any) => l.ingresos + l.salidas), 1);
@@ -335,7 +395,12 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     // Page 2: Academic Analysis
     doc.addPage();
     drawWatermark();
-    drawHeader("ANÁLISIS_ACADÉMICO", "Distribución por Facultades y Escuelas");
+    drawHeader("ANÁLISIS ACADÉMICO", "Distribución por Facultades y Escuelas");
+
+    doc.setFontSize(8);
+    doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
+    doc.text("Este desglose muestra la participación de cada unidad académica en el flujo de accesos registrado.", margin, 52);
+
 
     const escData = charts?.escuela || [];
     const totalAcc = escData.reduce((a: any, b: any) => a + b.value, 0) || 1;
@@ -414,5 +479,5 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     for(let i=1; i<=totalPages; i++) drawFooter(i, totalPages);
   }
 
-  doc.save(`Audit_Assistance_${individualData ? 'Individual_' + individualData.person.id : 'Global'}_${selectedDate || 'Full'}.pdf`);
+  doc.save(`Auditoria_${individualData ? 'Individual_' + individualData.person.id : 'Global'}_${selectedDate || ''}.pdf`);
 };

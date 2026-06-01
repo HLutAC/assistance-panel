@@ -2,8 +2,9 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Search, X, Users, Clock, MapPin, ChevronRight, TrendingUp, Filter } from 'lucide-react';
 import { 
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area
+  BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis
 } from 'recharts';
+
 
 interface AnalyticsViewProps {
   charts: {
@@ -128,7 +129,49 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ charts, selectedDate, ana
     return 'bg-pink-600';
   };
 
+  const weeklyData = useMemo(() => {
+    if (!safeCharts.heatmap.length) return [];
+    const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const counts: Record<string, number> = {};
+    days.forEach(d => counts[d] = 0);
+    
+    safeCharts.heatmap.forEach(d => {
+      const dayName = days[new Date(d.fecha).getDay()];
+      counts[dayName] += d.value;
+    });
+    
+    return days.map(d => ({ name: d, value: counts[d] }));
+  }, [safeCharts.heatmap]);
+
+  const saturationData = useMemo(() => {
+    if (!safeCharts.lane.length) return [];
+    return safeCharts.lane.map(l => ({
+      subject: l.name,
+      A: l.ingresos,
+      B: l.salidas,
+      fullMark: Math.max(...safeCharts.lane.map(x => Math.max(x.ingresos, x.salidas)))
+    }));
+  }, [safeCharts.lane]);
+
+  const durationRangeData = useMemo(() => {
+    if (!safeCharts.duration.length) return [];
+    const ranges = [
+      { name: '< 2h', min: 0, max: 2, val: 0 },
+      { name: '2-4h', min: 2, max: 4, val: 0 },
+      { name: '4-8h', min: 4, max: 8, val: 0 },
+      { name: '> 8h', min: 8, max: 24, val: 0 }
+    ];
+    
+    safeCharts.duration.forEach(d => {
+      const r = ranges.find(r => d.value >= r.min && d.value < r.max);
+      if (r) r.val++;
+    });
+    
+    return ranges;
+  }, [safeCharts.duration]);
+
   const filteredSequences = useMemo(() => {
+
     if (!safeCharts.sequence) return [];
     if (!sequenceSearch) return safeCharts.sequence;
     const term = sequenceSearch.toLowerCase();
@@ -346,34 +389,51 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ charts, selectedDate, ana
         </div>
       </div>
 
-      {/* 3. Distribution & Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-3 polaris-glass p-8">
-          <span className="tech-label-light mb-10 block">Distribución Operativa por Carriles</span>
+      {/* 3. Advanced Distribution & Saturation */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="polaris-glass p-8">
+          <span className="tech-label-light mb-10 block">Uso Comparativo de Carriles</span>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={safeCharts.lane}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#94a3b8'}} />
-                <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fill: '#94a3b8'}} />
+              <RadarChart cx="50%" cy="50%" outerRadius="80%" data={saturationData}>
+                <PolarGrid stroke="#f1f5f9" />
+                <PolarAngleAxis dataKey="subject" tick={{fontSize: 9, fontWeight: '900', fill: '#94a3b8'}} />
+                <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
+                <Radar name="Ingresos" dataKey="A" stroke="#10b981" fill="#10b981" fillOpacity={0.6} />
+                <Radar name="Salidas" dataKey="B" stroke="#f97316" fill="#f97316" fillOpacity={0.4} />
                 <Tooltip contentStyle={customTooltipStyle} />
-                <Legend wrapperStyle={{fontSize: '9px', fontWeight: '900', paddingTop: '20px'}} />
-                <Bar dataKey="ingresos" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Legend iconType="circle" wrapperStyle={{fontSize: '8px', fontWeight: '900', paddingTop: '10px'}} />
+              </RadarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
 
-                <Bar dataKey="salidas" fill="#f97316" radius={[4, 4, 0, 0]} />
-
+        <div className="polaris-glass p-8">
+          <span className="tech-label-light mb-10 block">Distribución Semanal (Carga Total)</span>
+          <div className="h-80 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weeklyData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 8, fontWeight: '900', fill: '#94a3b8'}} />
+                <YAxis hide />
+                <Tooltip contentStyle={customTooltipStyle} />
+                <Bar dataKey="value" radius={[10, 10, 0, 0]}>
+                  {weeklyData.map((_, i) => (
+                    <Cell key={i} fill={i === new Date().getDay() ? '#1d4ed8' : '#e2e8f0'} />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="polaris-glass p-8 bg-slate-50/50">
-          <span className="tech-label-light block mb-10 text-center">Resumen de Movimientos</span>
+        <div className="polaris-glass p-8">
+          <span className="tech-label-light block mb-10 text-center">Rangos de Permanencia</span>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={safeCharts.pie} innerRadius={60} outerRadius={80} paddingAngle={8} dataKey="value" stroke="none">
-                  {safeCharts.pie.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+                <Pie data={durationRangeData} innerRadius={60} outerRadius={80} paddingAngle={8} dataKey="val" stroke="none">
+                  {durationRangeData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                 </Pie>
                 <Tooltip contentStyle={customTooltipStyle} />
                 <Legend iconType="circle" wrapperStyle={{fontSize: '8px', fontWeight: '900'}} />
@@ -382,6 +442,7 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ charts, selectedDate, ana
           </div>
         </div>
       </div>
+
 
       {/* 4. Pulse Map - Heatmap */}
       <div className="polaris-glass p-8 overflow-x-auto custom-scrollbar">

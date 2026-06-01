@@ -5,7 +5,9 @@ import {
   Activity, ArrowRight, Fingerprint
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { generateNativePDF } from '../utils/reportUtils';
+
+
+
 
 interface ReportViewProps {
   summary: any;
@@ -19,6 +21,9 @@ const ReportView: React.FC<ReportViewProps> = ({ summary, charts, selectedDate, 
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+
   const [searchId, setSearchId] = useState('');
   const [individualData, setIndividualData] = useState<any>(null);
   const [globalEvents, setGlobalEvents] = useState<any[]>([]);
@@ -60,7 +65,52 @@ const ReportView: React.FC<ReportViewProps> = ({ summary, charts, selectedDate, 
       }
     };
     fetchGlobalEvents();
-  }, [selectedDate]);
+  }, [selectedDate, token]);
+
+  // Actualizar previsualización PDF cuando cambian los datos (Desde Backend)
+  useEffect(() => {
+    let currentUrl: string | null = null;
+    
+    const updatePreview = async () => {
+      if (!token) return;
+      try {
+        const response = await fetch(`http://${window.location.hostname}:8000/api/reports/pdf`, {
+          method: 'POST',
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            data_type: individualData ? 'individual' : 'global',
+            summary: dailySummary || summary,
+            charts: charts,
+            selected_date: selectedDate,
+            individual_data: individualData,
+            global_events: globalEvents
+          })
+        });
+
+        if (!response.ok) throw new Error("Backend PDF fail");
+        
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        currentUrl = url;
+        setPreviewUrl(url);
+      } catch (e) {
+        console.error("Preview Fetch Error:", e);
+      }
+    };
+    
+    const timer = setTimeout(updatePreview, 800);
+    
+    return () => {
+      clearTimeout(timer);
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+    };
+  }, [summary, charts, selectedDate, individualData, globalEvents, dailySummary, token]);
+
+
+
 
   const handleSearchStudent = async () => {
     if (!searchId.trim()) return;
@@ -90,17 +140,21 @@ const ReportView: React.FC<ReportViewProps> = ({ summary, charts, selectedDate, 
   };
 
   const exportPDF = () => {
-    setIsGenerating(true);
-    try {
-      // Use dailySummary for the overview if available, otherwise fallback to global summary
-      const reportSummary = dailySummary || summary;
-      generateNativePDF(reportSummary, charts, selectedDate, individualData, globalEvents);
-    } catch (error) {
-      setErrorMsg("Error al generar PDF técnico.");
-    } finally {
-      setIsGenerating(false);
-    }
+    if (!previewUrl) return;
+    // Simplemente descargar el blob que ya tenemos en la previsualización
+    const link = document.createElement('a');
+    link.href = previewUrl;
+    link.download = `Auditoria_${individualData ? 'Individual' : 'Global'}_${selectedDate || 'Full'}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
+
+
+
+
+
+
 
   const exportExcel = () => {
     const wsData = [
@@ -202,7 +256,18 @@ const ReportView: React.FC<ReportViewProps> = ({ summary, charts, selectedDate, 
               <ArrowRight size={12} />
               <span className="text-blue-200">ID_NODE_01</span>
             </div>
+
+            {individualData && (
+              <button 
+                onClick={() => {setIndividualData(null); setSearchId('');}}
+                className="mt-6 w-full py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 group"
+              >
+                <ArrowRight size={14} className="rotate-180 group-hover:-translate-x-1 transition-transform" />
+                Volver a Vista Global
+              </button>
+            )}
           </div>
+
         </div>
       </div>
 
@@ -214,204 +279,26 @@ const ReportView: React.FC<ReportViewProps> = ({ summary, charts, selectedDate, 
         </div>
       )}
 
-      {/* High-Fidelity Preview Container */}
-      <div className="flex justify-center p-8 bg-slate-900 rounded-[48px] border-8 border-slate-800 shadow-inner relative">
-        {/* Technical Watermark */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none overflow-hidden">
-          <span className="text-[200px] font-black text-white rotate-45 whitespace-nowrap">UNAM AUDIT SYSTEM</span>
-        </div>
+      {/* Real PDF Preview Container */}
+      <div className="flex justify-center p-8 bg-slate-900 rounded-[48px] border-4 border-slate-800 relative h-[800px]">
+        {previewUrl ? (
+          <object 
+            data={`${previewUrl}#toolbar=0&navpanes=0&scrollbar=0`}
+            type="application/pdf"
+            className="w-full max-w-[210mm] h-full rounded-2xl bg-white border-0 shadow-2xl"
+          >
+            <div className="flex flex-col items-center justify-center h-full text-slate-400 p-10 text-center">
+              <FileText size={48} className="mb-4 opacity-20" />
+              <p className="text-sm font-black uppercase tracking-widest">Vista Previa no disponible</p>
+              <button onClick={exportPDF} className="mt-4 px-6 py-2 bg-blue-700 text-white rounded-xl text-[10px] font-black uppercase">Descargar para ver</button>
+            </div>
+          </object>
+        ) : (
 
-        <div className="w-[210mm] min-h-[297mm] bg-white shadow-2xl p-[20mm] flex flex-col gap-10 text-slate-800 relative z-10 overflow-hidden">
-          {/* Audit Ribbon */}
-          <div className="absolute top-0 left-0 w-full h-1.5 bg-slate-900"></div>
-          
-          {/* Header */}
-          <div className="flex justify-between items-start">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-slate-900 flex items-center justify-center text-white rounded">
-                  <Fingerprint size={16} />
-                </div>
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em]">SmartAccess // Forensic_Log_V4.5</span>
-              </div>
-              <h1 className="text-5xl font-black tracking-tighter text-slate-900">
-                {individualData ? 'STUDENT_AUDIT' : 'SYSTEM_REPORT'}
-              </h1>
-              <div className="flex items-center gap-3">
-                <div className="h-0.5 w-12 bg-blue-700"></div>
-                <span className="text-[9px] font-black text-blue-700 uppercase tracking-widest">Documentación Oficial de Seguridad</span>
-              </div>
-            </div>
-            <div className="text-right space-y-1">
-              <span className="text-[8px] font-black text-slate-300 uppercase block tracking-widest">Audit ID</span>
-              <span className="text-[12px] font-black block font-mono text-slate-400">SA-AUD-{Math.random().toString(36).substring(7).toUpperCase()}</span>
-              <div className="mt-4 inline-block bg-slate-50 border border-slate-100 text-slate-800 px-4 py-1 text-[8px] font-black rounded uppercase tracking-tighter">
-                {new Date().toLocaleDateString()} // {new Date().toLocaleTimeString()}
-              </div>
-            </div>
+          <div className="flex items-center justify-center text-slate-500 font-black uppercase tracking-[0.3em]">
+            Generando Previsualización Técnica...
           </div>
-
-          {individualData ? (
-            // ==========================================
-            // INDIVIDUAL AUDIT PREVIEW
-            // ==========================================
-            <div className="space-y-10 animate-in fade-in slide-in-from-top-4 duration-500">
-               <div className="flex gap-8 p-8 bg-slate-50 rounded-3xl border border-slate-100 relative">
-                  <div className="w-32 h-32 bg-slate-200 rounded-2xl flex items-center justify-center text-slate-400">
-                    <User size={64} />
-                  </div>
-                  <div className="flex-1 py-2">
-                    <h2 className="text-3xl font-black text-slate-900 mb-2 uppercase">{individualData.person.nombre} {individualData.person.apellido}</h2>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <span className="text-[8px] font-black text-slate-400 uppercase block mb-1">ID Transaccional</span>
-                        <span className="text-sm font-black text-blue-700 font-mono">{individualData.person.id}</span>
-                      </div>
-                      <div>
-                        <span className="text-[8px] font-black text-slate-400 uppercase block mb-1">Dependencia / Escuela</span>
-                        <span className="text-sm font-black text-slate-800">{individualData.person.escuela}</span>
-                      </div>
-                    </div>
-                  </div>
-               </div>
-
-               <div className="grid grid-cols-3 gap-6">
-                  {[
-                    { l: 'Ingresos Registrados', v: individualData.stats.ingresos, c: 'text-emerald-700' },
-
-                    { l: 'Salidas Registradas', v: individualData.stats.salidas, c: 'text-orange-600' },
-
-                    { l: 'Total Movimientos', v: individualData.stats.ingresos + individualData.stats.salidas, c: 'text-slate-900' }
-                  ].map((s, i) => (
-                    <div key={i} className="p-4 border border-slate-100 rounded-2xl bg-white shadow-sm">
-                       <span className="text-[8px] font-black text-slate-400 uppercase block mb-1">{s.l}</span>
-                       <span className={`text-2xl font-black ${s.c}`}>{s.v}</span>
-                    </div>
-                  ))}
-               </div>
-
-               <div>
-                  <div className="flex items-center gap-3 mb-6">
-                    <span className="tech-label-light bg-slate-900 text-white italic">Cronología de Actividad</span>
-                    <div className="flex-1 h-px bg-slate-100"></div>
-                  </div>
-                  <div className="space-y-4">
-                     {individualData.events.slice(0, 10).map((evt: any, i: number) => (
-                        <div key={i} className="flex items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-slate-100 group">
-                           <div className="flex items-center gap-4">
-                              <div className={`w-2 h-2 rounded-full ${evt.tipo_movimiento === 'INGRESO' ? 'bg-emerald-500' : 'bg-orange-500'}`}></div>
-                              <span className="text-xs font-black text-slate-800 w-24">{evt.t.split(' ')[1]}</span>
-                              <span className={`text-[10px] font-black uppercase ${evt.tipo_movimiento === 'INGRESO' ? 'text-emerald-700' : 'text-orange-600'}`}>{evt.tipo_movimiento}</span>
-
-
-                           </div>
-                           <span className="text-[10px] font-black text-slate-400 uppercase">Punto de Control: {evt.carril}</span>
-                        </div>
-                     ))}
-                  </div>
-               </div>
-            </div>
-          ) : (
-            // ==========================================
-            // GLOBAL AUDIT PREVIEW
-            // ==========================================
-            <div className="space-y-12">
-               <div className="grid grid-cols-4 gap-4">
-                  {[
-                    { label: 'INGRESOS', value: (dailySummary || summary)?.ingresos || 0, sub: dailySummary ? 'RESUMEN_DIARIO' : 'METRICA_VERIFICADA' },
-                    { label: 'SALIDAS', value: (dailySummary || summary)?.salidas || 0, sub: dailySummary ? 'RESUMEN_DIARIO' : 'METRICA_VERIFICADA' },
-                    { label: 'USUARIOS', value: (dailySummary || charts?.summary)?.unique_users || 0, sub: 'IDENT_UNICAS' },
-                    { label: 'HORA PICO', value: (dailySummary || charts?.summary)?.peak_hour || 'N/A', sub: 'CONGEST_MAX' }
-                  ].map((k, i) => (
-                    <div key={i} className="p-5 bg-slate-50 rounded-2xl border border-slate-100">
-                       <span className="text-[7px] font-black text-slate-400 uppercase block mb-2">{k.label}</span>
-                       <span className="text-2xl font-black text-slate-900 block mb-1">{k.value}</span>
-                       <span className="text-[6px] font-black text-blue-700 uppercase tracking-widest">{k.sub}</span>
-                    </div>
-                  ))}
-               </div>
-
-               <div className="grid grid-cols-2 gap-12">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-6">
-                      <span className="tech-label-light bg-slate-900 text-white italic">Bitácora Global</span>
-                      <div className="flex-1 h-px bg-slate-100"></div>
-                    </div>
-                    <table className="w-full">
-                        <thead>
-                          <tr className="border-b border-slate-100">
-                             <th className="py-2 text-[8px] font-black text-slate-300 uppercase text-left">TS</th>
-                             <th className="py-2 text-[8px] font-black text-slate-300 uppercase text-left">ID</th>
-                             <th className="py-2 text-[8px] font-black text-slate-300 uppercase text-left">PERSONA</th>
-                             <th className="py-2 text-[8px] font-black text-slate-300 uppercase text-center">MOV</th>
-                             <th className="py-2 text-[8px] font-black text-slate-300 uppercase text-right">TIME</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {globalEvents.slice(0, 15).map((e: any, i: number) => (
-                             <tr key={i} className="border-b border-slate-50">
-                                <td className="py-2 text-[7px] font-black text-slate-300">{e.t.split(' ')[0].split('-').slice(1).join('/')}</td>
-                                <td className="py-2 text-[9px] font-black text-slate-400">{e.person_id}</td>
-                                <td className="py-2 text-[10px] font-black text-slate-700 uppercase truncate max-w-[120px]">{e.nombre} {e.apellido}</td>
-                                <td className="py-2 text-center">
-                                   <span className={`text-[7px] font-black uppercase ${e.tipo_movimiento === 'INGRESO' ? 'text-blue-700' : 'text-emerald-600'}`}>{e.tipo_movimiento[0]}</span>
-                                </td>
-                                <td className="py-2 text-right text-[9px] font-black text-slate-400 tabular-nums">{e.t.split(' ')[1]}</td>
-                             </tr>
-                          ))}
-                        </tbody>
-                    </table>
-                  </div>
-                  <div>
-                     <div className="flex items-center gap-3 mb-6">
-                       <span className="tech-label-light bg-slate-900 text-white italic">Distribución Académica</span>
-                       <div className="flex-1 h-px bg-slate-100"></div>
-                     </div>
-                     <div className="space-y-4">
-                        {charts?.escuela?.slice(0, 8).map((esc: any, i: number) => {
-                           const total = (charts?.escuela || []).reduce((acc: number, cur: any) => acc + cur.value, 0);
-                           const perc = ((esc.value / (total || 1)) * 100).toFixed(1);
-                           return (
-                             <div key={i} className="flex flex-col gap-1">
-                                <div className="flex justify-between items-center">
-                                   <span className="text-[8px] font-black text-slate-500 uppercase truncate max-w-[150px]">{esc.name}</span>
-                                   <span className="text-[9px] font-black text-blue-700">{perc}%</span>
-                                </div>
-                                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                   <div className="h-full bg-blue-700 rounded-full" style={{ width: `${perc}%` }}></div>
-                                </div>
-                             </div>
-                           )
-                        })}
-                     </div>
-                  </div>
-               </div>
-            </div>
-          )}
-
-          {/* Signature & Audit Footer */}
-          <div className="mt-auto pt-10 border-t border-slate-100 relative z-10">
-            <div className="grid grid-cols-4 gap-8 items-end">
-               <div className="col-span-2">
-                  <p className="text-[8px] font-black text-slate-300 uppercase tracking-widest leading-loose">
-                    VALIDACIÓN FORENSE: SHA256_{Math.random().toString(36).substring(7).toUpperCase()}_LOG<br/>
-                    ESTE DOCUMENTO ES CONFIDENCIAL Y PARA USO EXCLUSIVO DE LA UNAM.
-                  </p>
-               </div>
-               <div className="text-center">
-                  <div className="h-px w-full bg-slate-300 mb-2"></div>
-                  <span className="text-[7px] font-black text-slate-400 uppercase tracking-widest">Firma Autorizada</span>
-               </div>
-               <div className="flex justify-end">
-                  <div className="w-20 h-20 bg-slate-50 rounded-xl flex flex-col items-center justify-center border border-slate-100 p-2 text-center">
-                     <div className="w-full h-full border border-dashed border-slate-200 flex items-center justify-center">
-                        <span className="text-[7px] font-black text-slate-200 uppercase leading-none">QR_AUDIT_VERIFY</span>
-                     </div>
-                  </div>
-               </div>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

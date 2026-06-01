@@ -154,6 +154,12 @@ const StudentCard: React.FC<StudentCardProps> = ({ row }) => {
   const dates = row.EventosPorFecha ? Object.keys(row.EventosPorFecha).sort((a, b) => b.localeCompare(a)) : [];
   const [activeDate, setActiveDate] = React.useState(dates[0] || '');
 
+  React.useEffect(() => {
+    if (!dates.includes(activeDate)) {
+      setActiveDate(dates[0] || '');
+    }
+  }, [dates, activeDate]);
+
   const dayEvents = (row.EventosPorFecha && activeDate) ? row.EventosPorFecha[activeDate] : [];
   const dayIngresos = dayEvents.filter((e: any) => e.Movimiento?.toLowerCase().includes('ingreso'));
   const daySalidas = dayEvents.filter((e: any) => e.Movimiento?.toLowerCase().includes('salida'));
