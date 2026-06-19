@@ -124,7 +124,7 @@ def get_search_filter(search: Optional[str], params: list):
     if not search:
         return ""
     params.extend([f"%{search}%"] * 4)
-    return "AND (i.nombre ILIKE %s OR i.apellido ILIKE %s OR i.id::text ILIKE %s OR i.escuela ILIKE %s)"
+    return "AND (i.nombre ILIKE %s OR i.apellido ILIKE %s OR i.id::text ILIKE %s OR i.departamento ILIKE %s)"
 
 @app.post("/api/auth/login")
 def login(data: dict):
@@ -228,22 +228,22 @@ def get_raw_hikvision_events(ip: str = "172.18.7.152", duration_minutes: int = 6
             except Exception:
                 continue
             
-            # Resolver nombre/apellido/escuela desde CSV
+            # Resolver nombre/apellido/departamento desde CSV
             if person_id in personal_info:
                 nombre = personal_info[person_id]["nombre"]
                 apellido = personal_info[person_id]["apellido"]
-                escuela = personal_info[person_id]["escuela"]
+                departamento = personal_info[person_id]["departamento"]
             else:
                 parts = raw_name.split(" ", 1)
                 nombre = parts[0]
                 apellido = parts[1] if len(parts) > 1 else ""
-                escuela = "Sin registro"
+                departamento = "Sin registro"
             
             filtered.append({
                 "person_id": person_id,
                 "nombre": nombre,
                 "apellido": apellido,
-                "escuela": escuela,
+                "departamento": departamento,
                 "timestamp": dt.strftime("%Y-%m-%d %H:%M:%S"),
                 "_dt": dt,
                 "tipo_movimiento": tipo_movimiento,
@@ -347,12 +347,12 @@ def get_devices_config(current_user: str = Depends(get_current_user)):
 
     return DEVICES_CONFIG
 
-@app.get("/api/config/escuelas")
-def get_escuelas(current_user: str = Depends(get_current_user)):
+@app.get("/api/config/departamentos")
+def get_departamentos(current_user: str = Depends(get_current_user)):
 
     conn = get_db_connection(); cur = conn.cursor()
     try:
-        cur.execute("SELECT DISTINCT escuela FROM integrantes WHERE escuela IS NOT NULL AND escuela != '' ORDER BY escuela")
+        cur.execute("SELECT DISTINCT departamento FROM integrantes WHERE departamento IS NOT NULL AND departamento != '' ORDER BY departamento")
         return ["Todas"] + [r[0] for r in cur.fetchall()]
     finally:
         cur.close(); conn.close()
@@ -442,7 +442,7 @@ def get_drill_down_events(
 
         # Base query with deduplication logic
         base_query = f"""
-            SELECT e.*, i.nombre, i.apellido, i.escuela,
+            SELECT e.*, i.nombre, i.apellido, i.departamento,
                    LAG(timestamp) OVER (PARTITION BY person_id, tipo_movimiento ORDER BY timestamp, e.id) as prev_ts
             FROM eventos e
             LEFT JOIN integrantes i ON e.person_id = i.id
@@ -455,7 +455,7 @@ def get_drill_down_events(
 
         # Get paginated items
         query = f"""
-            SELECT person_id, person_id as "ID", nombre, apellido, escuela, tipo_movimiento, carril, timestamp::text as t
+            SELECT person_id, person_id as "ID", nombre, apellido, departamento, tipo_movimiento, carril, timestamp::text as t
             FROM ({base_query}) as d
             WHERE prev_ts IS NULL OR timestamp - prev_ts > interval '5 minutes'
             ORDER BY timestamp DESC
@@ -466,8 +466,8 @@ def get_drill_down_events(
     finally:
         cur.close(); conn.close()
 
-@app.get("/api/charts/hourly-escuela")
-def get_hourly_escuela_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
+@app.get("/api/charts/hourly-departamento")
+def get_hourly_departamento_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
 
     conn = get_db_connection(); cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -479,12 +479,12 @@ def get_hourly_escuela_chart(fecha: Optional[str] = None, search: Optional[str] 
         query = f"""
         SELECT 
             EXTRACT(HOUR FROM timestamp) as hora,
-            i.escuela,
+            i.departamento,
             COUNT(*) as value
         FROM eventos e
         JOIN integrantes i ON e.person_id = i.id
         WHERE tipo_movimiento = 'INGRESO' {date_filter} {search_filter}
-        GROUP BY hora, i.escuela
+        GROUP BY hora, i.departamento
         ORDER BY hora;
         """
         cur.execute(query, params)
@@ -492,8 +492,8 @@ def get_hourly_escuela_chart(fecha: Optional[str] = None, search: Optional[str] 
     finally:
         cur.close(); conn.close()
 
-@app.get("/api/charts/duration-hourly-escuela")
-def get_duration_hourly_escuela_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
+@app.get("/api/charts/duration-hourly-departamento")
+def get_duration_hourly_departamento_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
 
     conn = get_db_connection(); cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -506,7 +506,7 @@ def get_duration_hourly_escuela_chart(fecha: Optional[str] = None, search: Optio
         WITH durations AS (
             SELECT 
                 e1.person_id,
-                i.escuela,
+                i.departamento,
                 EXTRACT(HOUR FROM e1.timestamp) as hora_ingreso,
                 EXTRACT(EPOCH FROM (e2.timestamp - e1.timestamp))/3600 as horas
             FROM eventos e1
@@ -520,10 +520,10 @@ def get_duration_hourly_escuela_chart(fecha: Optional[str] = None, search: Optio
         )
         SELECT 
             hora_ingreso as hora,
-            escuela,
+            departamento,
             AVG(horas) as value
         FROM durations
-        GROUP BY hora, escuela
+        GROUP BY hora, departamento
         ORDER BY hora;
         """
         cur.execute(query, params)
@@ -650,8 +650,8 @@ def get_heatmap_chart(fecha: Optional[str] = None, search: Optional[str] = None,
     finally:
         cur.close(); conn.close()
 
-@app.get("/api/charts/escuela")
-def get_escuela_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
+@app.get("/api/charts/departamento")
+def get_departamento_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
 
     conn = get_db_connection(); cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -670,11 +670,11 @@ def get_escuela_chart(fecha: Optional[str] = None, search: Optional[str] = None,
         SELECT * FROM deduplicated WHERE prev_ts IS NULL OR timestamp - prev_ts > interval '5 minutes'
         """
         cur.execute(f"""
-            SELECT i.escuela as name, COUNT(*) as value 
+            SELECT i.departamento as name, COUNT(*) as value 
             FROM ({base_query}) as d 
             JOIN integrantes i ON d.person_id = i.id 
-            WHERE i.escuela IS NOT NULL AND i.escuela != ''
-            GROUP BY i.escuela 
+            WHERE i.departamento IS NOT NULL AND i.departamento != ''
+            GROUP BY i.departamento 
             ORDER BY value DESC;
         """, params)
         return cur.fetchall()
@@ -727,8 +727,8 @@ def get_duration_chart(fecha: Optional[str] = None, search: Optional[str] = None
     finally:
         cur.close(); conn.close()
 
-@app.get("/api/charts/duration-escuela")
-def get_duration_escuela_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
+@app.get("/api/charts/duration-departamento")
+def get_duration_departamento_chart(fecha: Optional[str] = None, search: Optional[str] = None, current_user: str = Depends(get_current_user)):
 
     conn = get_db_connection(); cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -742,19 +742,19 @@ def get_duration_escuela_chart(fecha: Optional[str] = None, search: Optional[str
             SELECT 
                 e.person_id, 
                 e.timestamp::date as fecha,
-                i.escuela,
+                i.departamento,
                 EXTRACT(EPOCH FROM (MAX(e.timestamp) - MIN(e.timestamp)))/3600 as hours
             FROM eventos e
             JOIN integrantes i ON e.person_id = i.id
             WHERE 1=1 {date_filter} {search_filter}
-            GROUP BY e.person_id, fecha, i.escuela
+            GROUP BY e.person_id, fecha, i.departamento
             HAVING COUNT(*) > 1
         )
         SELECT 
-            escuela as name,
+            departamento as name,
             AVG(hours) as value
         FROM user_daily_duration
-        GROUP BY escuela
+        GROUP BY departamento
         ORDER BY value DESC;
         """
         cur.execute(query, params)
@@ -826,7 +826,7 @@ def get_personas(
     page: int = 1, 
     size: int = 50, 
     search: Optional[str] = None, 
-    escuela: Optional[str] = None,
+    departamento: Optional[str] = None,
     fecha: Optional[str] = None,
     person_id: Optional[str] = None,
     clean: bool = False,
@@ -842,9 +842,9 @@ def get_personas(
             query_parts.append("(nombre ILIKE %s OR apellido ILIKE %s OR id ILIKE %s)")
             params.extend([f"%{search}%"] * 3)
             
-        if escuela and escuela != "Todas":
-            query_parts.append("escuela = %s")
-            params.append(escuela)
+        if departamento and departamento != "Todas":
+            query_parts.append("departamento = %s")
+            params.append(departamento)
             
         if person_id:
             query_parts.append("id ILIKE %s")
@@ -861,7 +861,7 @@ def get_personas(
         cur.execute(f"SELECT COUNT(*) as total FROM integrantes {filter_sql}", params)
         total = cur.fetchone()['total']
         
-        cur.execute(f"SELECT id as person_id, id as \"ID\", id as id_persona, nombre as \"Nombre\", apellido as \"Apellido\", escuela as \"escuela\" FROM integrantes {filter_sql} ORDER BY id ASC LIMIT %s OFFSET %s", (*params, size, offset))
+        cur.execute(f"SELECT id as person_id, id as \"ID\", id as id_persona, nombre as \"Nombre\", apellido as \"Apellido\", departamento as \"departamento\" FROM integrantes {filter_sql} ORDER BY id ASC LIMIT %s OFFSET %s", (*params, size, offset))
         personas = cur.fetchall()
         
         for p in personas:
@@ -904,19 +904,19 @@ def update_persona(id_persona: str, data: dict, current_user: str = Depends(get_
     conn = get_db_connection(); cur = conn.cursor()
     try:
         nombre = data.get('Nombre')
-        escuela = data.get('escuela')
+        departamento = data.get('departamento')
         
-        if not nombre or not escuela:
+        if not nombre or not departamento:
             raise HTTPException(status_code=400, detail="Nombre y Escuela son requeridos")
             
-        cur.execute("UPDATE integrantes SET nombre = %s, escuela = %s WHERE id = %s", (nombre, escuela, id_persona))
+        cur.execute("UPDATE integrantes SET nombre = %s, departamento = %s WHERE id = %s", (nombre, departamento, id_persona))
         conn.commit()
         return {"status": "success"}
     finally:
         cur.close(); conn.close()
 
-@app.post("/api/personas/normalize-escuela")
-def normalize_escuela(data: dict, current_user: str = Depends(get_current_user)):
+@app.post("/api/personas/normalize-departamento")
+def normalize_departamento(data: dict, current_user: str = Depends(get_current_user)):
 
     conn = get_db_connection(); cur = conn.cursor()
     try:
@@ -926,7 +926,7 @@ def normalize_escuela(data: dict, current_user: str = Depends(get_current_user))
         if not old_name or not new_name:
             raise HTTPException(status_code=400, detail="old_name y new_name son requeridos")
             
-        cur.execute("UPDATE integrantes SET escuela = %s WHERE escuela = %s", (new_name, old_name))
+        cur.execute("UPDATE integrantes SET departamento = %s WHERE departamento = %s", (new_name, old_name))
         conn.commit()
         return {"status": "success", "updated_count": cur.rowcount}
     finally:
@@ -963,7 +963,7 @@ def get_individual_report(person_id: str, fecha: Optional[str] = None, current_u
 
     conn = get_db_connection(); cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        cur.execute("SELECT id, nombre, apellido, escuela FROM integrantes WHERE id = %s", (person_id,))
+        cur.execute("SELECT id, nombre, apellido, departamento FROM integrantes WHERE id = %s", (person_id,))
         person = cur.fetchone()
         if not person:
             return {"error": "Persona no encontrada"}

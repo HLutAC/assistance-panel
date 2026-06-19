@@ -41,7 +41,7 @@ def upsert_to_db(processed_data, source_file):
                 seen_ids.add(r['ID'])
         
         upsert_integrante_sql = """
-        INSERT INTO integrantes (id, nombre, apellido, escuela)
+        INSERT INTO integrantes (id, nombre, apellido, departamento)
         VALUES (%s, %s, %s, %s)
         ON CONFLICT (id) DO NOTHING;
         """
@@ -83,7 +83,7 @@ def process_file(file_path):
             reader = csv.DictReader(f)
             for row in reader:
                 pid = str(row.get('ID', '')).strip()
-                if pid: personal_info[pid] = row.get('escuela', '').strip()
+                if pid: personal_info[pid] = row.get('departamento', '').strip()
 
     processed_data = []
     with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:

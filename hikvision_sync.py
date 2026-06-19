@@ -77,7 +77,7 @@ def load_personal_info():
                         personal_info[pid] = {
                             "nombre": row.get('Nombre', '').strip(),
                             "apellido": row.get('Apellido', '').strip(),
-                            "escuela": row.get('escuela', row.get('Departamento', '')).strip()
+                            "departamento": row.get('departamento', row.get('Departamento', '')).strip()
                         }
         except Exception as e:
             print(f"Error cargando Personal_information.csv: {e}")
@@ -161,22 +161,22 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         except Exception:
             continue
             
-        # Resolver nombre, apellido y escuela desde CSV maestro
+        # Resolver nombre, apellido y departamento desde CSV maestro
         if person_id in personal_info:
             nombre = personal_info[person_id]["nombre"]
             apellido = personal_info[person_id]["apellido"]
-            escuela = personal_info[person_id]["escuela"]
+            departamento = personal_info[person_id]["departamento"]
         else:
             parts = raw_name.split(" ", 1)
             nombre = parts[0]
             apellido = parts[1] if len(parts) > 1 else ""
-            escuela = "Sin registro"
+            departamento = "Sin registro"
             
         parsed_events.append({
             "person_id": person_id,
             "nombre": nombre,
             "apellido": apellido,
-            "escuela": escuela,
+            "departamento": departamento,
             "dt": dt,
             "tipo_movimiento": tipo_movimiento,
             "carril": carril,
@@ -252,7 +252,7 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         for ev in final_events:
             # Integrantes (dedup por ID en el lote)
             if ev["person_id"] not in seen_integrante_ids:
-                integrantes_to_insert.append((ev["person_id"], ev["nombre"], ev["apellido"], ev["escuela"]))
+                integrantes_to_insert.append((ev["person_id"], ev["nombre"], ev["apellido"], ev["departamento"]))
                 seen_integrante_ids.add(ev["person_id"])
             
             # Eventos
@@ -262,7 +262,7 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         # Upsert integrantes
         if integrantes_to_insert:
             upsert_integrante_sql = """
-            INSERT INTO integrantes (id, nombre, apellido, escuela)
+            INSERT INTO integrantes (id, nombre, apellido, departamento)
             VALUES (%s, %s, %s, %s)
             ON CONFLICT (id) DO NOTHING;
             """

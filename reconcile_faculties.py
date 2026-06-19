@@ -29,7 +29,7 @@ def reconcile_data():
         for row in reader:
             pid = row.get('ID', '').strip()
             if pid:
-                master_data[pid] = row.get('escuela', '').strip()
+                master_data[pid] = row.get('departamento', '').strip()
 
     print(f"Sincronizando {len(master_data)} registros con la base de datos...")
     
@@ -38,12 +38,12 @@ def reconcile_data():
     
     updated_count = 0
     try:
-        for pid, escuela in master_data.items():
-            if not escuela: continue
+        for pid, departamento in master_data.items():
+            if not departamento: continue
             
             cur.execute(
-                "UPDATE integrantes SET escuela = %s WHERE id = %s AND (escuela IS NULL OR escuela = '' OR escuela = 'Sin Facultad')",
-                (escuela, pid)
+                "UPDATE integrantes SET departamento = %s WHERE id = %s AND (departamento IS NULL OR departamento = '' OR departamento = 'Sin Facultad')",
+                (departamento, pid)
             )
             if cur.rowcount > 0:
                 updated_count += 1

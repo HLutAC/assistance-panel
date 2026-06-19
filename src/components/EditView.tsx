@@ -11,10 +11,10 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
 
   const [activeSubTab, setActiveSubTab] = useState<'students' | 'normalization'>('students');
   const [students, setStudents] = useState<any[]>([]);
-  const [escuelas, setEscuelas] = useState<string[]>([]);
+  const [departamentos, setDepartamentos] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({ Nombre: '', escuela: '' });
+  const [editForm, setEditForm] = useState({ Nombre: '', departamento: '' });
   const [normForm, setNormForm] = useState({ old_name: '', new_name: '' });
   const [status, setStatus] = useState<{ msg: string; type: 'success' | 'error' | 'confirm' | null }>({ msg: '', type: null });
 
@@ -36,22 +36,22 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
     }
   };
 
-  const fetchEscuelas = async () => {
+  const fetchDepartamentos = async () => {
     try {
-      const res = await fetch(`${API_BASE}/config/escuelas`, {
+      const res = await fetch(`${API_BASE}/config/departamentos`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
 
       const data = await res.json();
-      setEscuelas(data.filter((e: string) => e !== 'Todas'));
+      setDepartamentos(data.filter((e: string) => e !== 'Todas'));
     } catch (e) {
-      showStatus('Error al cargar escuelas', 'error');
+      showStatus('Error al cargar departamentos', 'error');
     }
   };
 
   useEffect(() => {
     if (activeSubTab === 'students') fetchStudents();
-    fetchEscuelas();
+    fetchDepartamentos();
   }, [activeSubTab]);
 
   const handleUpdate = async (id: string) => {
@@ -69,7 +69,7 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
         setEditingId(null);
         showStatus('Registro actualizado con éxito', 'success');
         fetchStudents();
-        fetchEscuelas();
+        fetchDepartamentos();
       } else {
         showStatus('Error al actualizar registro', 'error');
       }
@@ -89,7 +89,7 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
   const executeNormalize = async () => {
     setStatus({ msg: 'Procesando...', type: null });
     try {
-      const res = await fetch(`${API_BASE}/personas/normalize-escuela`, {
+      const res = await fetch(`${API_BASE}/personas/normalize-departamento`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -101,7 +101,7 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
       if (res.ok) {
         setNormForm({ old_name: '', new_name: '' });
         showStatus('Normalización completada con éxito', 'success');
-        fetchEscuelas();
+        fetchDepartamentos();
         if (activeSubTab === 'students') fetchStudents();
       } else {
         const err = await res.json();
@@ -226,14 +226,14 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
                       {editingId === p.id ? (
                         <input 
                           type="text"
-                          list="escuelas-list"
-                          value={editForm.escuela}
-                          onChange={(e) => setEditForm({ ...editForm, escuela: e.target.value })}
+                          list="departamentos-list"
+                          value={editForm.departamento}
+                          onChange={(e) => setEditForm({ ...editForm, departamento: e.target.value })}
                           className="w-full px-3 py-1.5 bg-white border border-blue-200 rounded-lg text-sm text-slate-800"
                         />
                       ) : (
                         <span className="px-2 py-0.5 bg-slate-100 text-slate-500 text-[10px] font-black rounded-lg uppercase">
-                          {p.escuela || 'Sin asignar'}
+                          {p.departamento || 'Sin asignar'}
                         </span>
                       )}
                     </td>
@@ -247,7 +247,7 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
                         <button 
                           onClick={() => {
                             setEditingId(p.id);
-                            setEditForm({ Nombre: p.Nombre, escuela: p.escuela || '' });
+                            setEditForm({ Nombre: p.Nombre, departamento: p.departamento || '' });
                           }}
                           className="p-2 text-slate-300 hover:text-blue-700 hover:bg-blue-50 rounded-xl transition-all"
                         >
@@ -276,7 +276,7 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
                   className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-700"
                 >
                   <option value="">Seleccione carrera a corregir...</option>
-                  {escuelas.map(e => <option key={e} value={e}>{e}</option>)}
+                  {departamentos.map(e => <option key={e} value={e}>{e}</option>)}
                 </select>
               </div>
 
@@ -288,7 +288,7 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
                 <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Nuevo Nombre (Correcto)</label>
                 <input 
                   type="text"
-                  list="escuelas-list"
+                  list="departamentos-list"
                   placeholder="Ej. Ingeniería de Sistemas"
                   value={normForm.new_name}
                   onChange={(e) => setNormForm({ ...normForm, new_name: e.target.value })}
@@ -309,7 +309,7 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
           <div className="polaris-card p-8 bg-slate-50/50">
             <h3 className="text-xl font-black text-slate-800 mb-6">Carreras Detectadas</h3>
             <div className="space-y-2 max-h-[400px] overflow-y-auto pr-4 custom-scrollbar">
-              {escuelas.map((e, idx) => (
+              {departamentos.map((e, idx) => (
                 <div 
                   key={idx} 
                   onClick={() => setNormForm({ ...normForm, old_name: e })}
@@ -324,8 +324,8 @@ const EditView: React.FC<EditViewProps> = ({ token }) => {
         </div>
       )}
 
-      <datalist id="escuelas-list">
-        {escuelas.map(e => <option key={e} value={e} />)}
+      <datalist id="departamentos-list">
+        {departamentos.map(e => <option key={e} value={e} />)}
       </datalist>
     </div>
   );

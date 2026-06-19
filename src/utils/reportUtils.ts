@@ -127,7 +127,7 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     
     doc.setFontSize(9);
     doc.setTextColor(colors.accent[0], colors.accent[1], colors.accent[2]);
-    doc.text(p.escuela.toUpperCase(), margin + 45, 89);
+    doc.text(p.departamento.toUpperCase(), margin + 45, 89);
 
     doc.setFontSize(7);
     doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
@@ -395,21 +395,21 @@ export const generateNativePDF = (summary: any, charts: any, selectedDate: strin
     // Page 2: Academic Analysis
     doc.addPage();
     drawWatermark();
-    drawHeader("ANÁLISIS ACADÉMICO", "Distribución por Facultades y Escuelas");
+    drawHeader("ANÁLISIS ORGANIZACIONAL", "Distribución por Departamentos");
 
     doc.setFontSize(8);
     doc.setTextColor(colors.textMuted[0], colors.textMuted[1], colors.textMuted[2]);
     doc.text("Este desglose muestra la participación de cada unidad académica en el flujo de accesos registrado.", margin, 52);
 
 
-    const escData = charts?.escuela || [];
+    const escData = charts?.departamento || [];
     const totalAcc = escData.reduce((a: any, b: any) => a + b.value, 0) || 1;
 
     doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
     doc.rect(margin, 55, contentWidth, 10, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(8);
-    doc.text("FACULTAD / ESCUELA PROFESIONAL", margin + 5, 61.5);
+    doc.text("DEPARTAMENTO", margin + 5, 61.5);
     doc.text("VOLUMEN", pageWidth - margin - 40, 61.5, { align: 'right' });
     doc.text("IMPACTO %", pageWidth - margin - 5, 61.5, { align: 'right' });
 

@@ -503,7 +503,7 @@ const ImportView: React.FC<ImportViewProps> = ({ token }) => {
                         <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">person_id</th>
                         <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">nombre</th>
                         <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">apellido</th>
-                        <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">escuela</th>
+                        <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">departamento</th>
                         <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">timestamp</th>
                         <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">tipo_mov</th>
                         <th className="p-3 text-[10px] font-black text-slate-400 uppercase tracking-wider">carril</th>
@@ -524,7 +524,7 @@ const ImportView: React.FC<ImportViewProps> = ({ token }) => {
                             <td className="p-3 font-mono text-slate-700">{ev.person_id}</td>
                             <td className="p-3 uppercase">{ev.nombre}</td>
                             <td className="p-3 uppercase">{ev.apellido}</td>
-                            <td className="p-3 text-[10px] text-slate-500 max-w-[150px] truncate" title={ev.escuela}>{ev.escuela}</td>
+                            <td className="p-3 text-[10px] text-slate-500 max-w-[150px] truncate" title={ev.departamento}>{ev.departamento}</td>
                             <td className="p-3 font-mono text-[10px] text-slate-500 whitespace-nowrap">{ev.timestamp}</td>
                             <td className="p-3">
                               <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${

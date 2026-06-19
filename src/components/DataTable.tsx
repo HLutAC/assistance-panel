@@ -11,7 +11,7 @@ interface Evento {
 interface Persona {
   ID: string;
   Nombre: string;
-  escuela?: string;
+  departamento?: string;
   id_persona?: number;
   EventosPorFecha?: Record<string, Evento[]>;
 }
@@ -25,15 +25,15 @@ interface DataTableProps {
   onSearch: (s: string) => void;
   pageSize: number;
   onSizeChange: (s: number) => void;
-  escuela: string;
-  onEscuelaChange: (e: string) => void;
-  escuelas: string[];
+  departamento: string;
+  onDepartamentoChange: (e: string) => void;
+  departamentos: string[];
   fecha: string;
   onFechaChange: (f: string) => void;
 }
 
 const DataTable: React.FC<DataTableProps> = ({ 
-  data, page, setPage, total, searchTerm, onSearch, pageSize, onSizeChange, escuela, onEscuelaChange, escuelas, fecha, onFechaChange
+  data, page, setPage, total, searchTerm, onSearch, pageSize, onSizeChange, departamento, onDepartamentoChange, departamentos, fecha, onFechaChange
 }) => {
   if (!data || !Array.isArray(data)) return null;
 
@@ -55,12 +55,12 @@ const DataTable: React.FC<DataTableProps> = ({
           
           <div className="relative group">
             <select 
-              value={escuela}
-              onChange={(e) => onEscuelaChange(e.target.value)}
+              value={departamento}
+              onChange={(e) => onDepartamentoChange(e.target.value)}
               className="appearance-none pl-4 pr-10 py-2.5 bg-blue-700 border-none rounded-xl text-sm font-black text-white focus:outline-none transition-all cursor-pointer shadow-md shadow-blue-900/20"
             >
               <option value="Todas">Todas las Facultades</option>
-              {escuelas.map(e => <option key={e} value={e}>{e}</option>)}
+              {departamentos.map(e => <option key={e} value={e}>{e}</option>)}
             </select>
             <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-white pointer-events-none" size={14} />
           </div>
@@ -178,7 +178,7 @@ const StudentCard: React.FC<StudentCardProps> = ({ row }) => {
             <div className="flex flex-col gap-1.5">
               <span className="tech-badge-indigo w-fit">ID: {row.ID || '---'}</span>
               <span className="tech-badge-cyan w-fit truncate max-w-[250px]">
-                {row.escuela && row.escuela !== 'None' ? row.escuela : 'Sin Facultad'}
+                {row.departamento && row.departamento !== 'None' ? row.departamento : 'Sin Facultad'}
               </span>
             </div>
           </div>

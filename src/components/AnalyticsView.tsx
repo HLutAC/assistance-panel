@@ -13,11 +13,11 @@ interface AnalyticsViewProps {
     pie: any[];
     heatmap: any[];
     sequence: any[];
-    escuela: any[];
+    departamento: any[];
     duration: any[];
-    durationEscuela: any[];
-    hourlyEscuela: any[];
-    durationHourlyEscuela: any[];
+    durationDepartamento: any[];
+    hourlyDepartamento: any[];
+    durationHourlyDepartamento: any[];
     summary: any;
   };
   selectedDate: string;
@@ -53,23 +53,23 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ charts, selectedDate, ana
     pie: charts?.pie || [],
     heatmap: charts?.heatmap || [],
     sequence: charts?.sequence || [],
-    escuela: charts?.escuela || [],
+    departamento: charts?.departamento || [],
     duration: charts?.duration || [],
-    durationEscuela: charts?.durationEscuela || [],
-    hourlyEscuela: charts?.hourlyEscuela || [],
-    durationHourlyEscuela: charts?.durationHourlyEscuela || [],
+    durationDepartamento: charts?.durationDepartamento || [],
+    hourlyDepartamento: charts?.hourlyDepartamento || [],
+    durationHourlyDepartamento: charts?.durationHourlyDepartamento || [],
     summary: charts?.summary || { peak_hour: 'N/A', unique_users: 0 }
   }), [charts]);
 
   // Pivot data for school trends (SHOW ALL)
   const allSchoolNames = useMemo(() => {
     const names = new Set<string>();
-    safeCharts.hourlyEscuela.forEach(d => names.add(d.escuela));
+    safeCharts.hourlyDepartamento.forEach(d => names.add(d.departamento));
     return Array.from(names).sort();
-  }, [safeCharts.hourlyEscuela]);
+  }, [safeCharts.hourlyDepartamento]);
 
   const schoolTrendData = useMemo(() => {
-    if (!safeCharts.hourlyEscuela.length) return [];
+    if (!safeCharts.hourlyDepartamento.length) return [];
     
     const hours = Array.from({length: 24}).map((_, i) => ({
       hora: `${i.toString().padStart(2, '0')}:00`,
@@ -78,17 +78,17 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ charts, selectedDate, ana
 
     return hours.map(h => {
       const row: any = { ...h };
-      safeCharts.hourlyEscuela
+      safeCharts.hourlyDepartamento
         .filter(d => d.hora === h.horaNum)
         .forEach(d => {
-          row[d.escuela] = d.value;
+          row[d.departamento] = d.value;
         });
       return row;
     });
-  }, [safeCharts.hourlyEscuela]);
+  }, [safeCharts.hourlyDepartamento]);
 
   const schoolDurationTrendData = useMemo(() => {
-    if (!safeCharts.durationHourlyEscuela.length) return [];
+    if (!safeCharts.durationHourlyDepartamento.length) return [];
     
     const hours = Array.from({length: 24}).map((_, i) => ({
       hora: `${i.toString().padStart(2, '0')}:00`,
@@ -97,14 +97,14 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ charts, selectedDate, ana
 
     return hours.map(h => {
       const row: any = { ...h };
-      safeCharts.durationHourlyEscuela
+      safeCharts.durationHourlyDepartamento
         .filter(d => d.hora === h.horaNum)
         .forEach(d => {
-          row[d.escuela] = parseFloat(d.value.toFixed(2));
+          row[d.departamento] = parseFloat(d.value.toFixed(2));
         });
       return row;
     });
-  }, [safeCharts.durationHourlyEscuela]);
+  }, [safeCharts.durationHourlyDepartamento]);
 
   const heatmapGrid = useMemo(() => {
     if (!safeCharts.heatmap.length) return [];
@@ -597,7 +597,7 @@ const AnalyticsView: React.FC<AnalyticsViewProps> = ({ charts, selectedDate, ana
                             <p className="text-[12px] font-black text-slate-800 uppercase truncate mb-1">{evt?.nombre || 'Desconocido'} {evt?.apellido || ''}</p>
                             <div className="flex items-center gap-2">
                               <span className="text-[8px] font-black text-slate-400 uppercase truncate block">ID: {evt?.ID}</span>
-                              <span className="text-[8px] font-bold text-blue-600 uppercase truncate block">• {evt?.escuela || 'S/C'}</span>
+                              <span className="text-[8px] font-bold text-blue-600 uppercase truncate block">• {evt?.departamento || 'S/C'}</span>
                             </div>
                           </div>
                         </div>

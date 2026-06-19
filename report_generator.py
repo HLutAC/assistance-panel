@@ -118,7 +118,7 @@ def generate_pdf_report(data_type, summary, charts, selected_date, individual_da
         
         c.setFont("Helvetica-Bold", 9)
         c.setFillColor(COLORS['accent'])
-        c.drawString(margin + 45*mm, box_y + 21*mm, p['escuela'].upper())
+        c.drawString(margin + 45*mm, box_y + 21*mm, p['departamento'].upper())
         
         c.setFont("Helvetica", 7)
         c.setFillColor(COLORS['text_muted'])
@@ -274,10 +274,10 @@ def generate_pdf_report(data_type, summary, charts, selected_date, individual_da
         c.drawString(margin, content_y, "DISTRIBUCIÓN POR FACULTAD")
         
         chart_y = content_y - 15*mm
-        escuelas = charts.get('escuela', [])
-        if escuelas:
-            total_val = sum(e['value'] for e in escuelas) or 1
-            for esc in escuelas[:15]:
+        departamentos = charts.get('departamento', [])
+        if departamentos:
+            total_val = sum(e['value'] for e in departamentos) or 1
+            for esc in departamentos[:15]:
                 perc = (esc['value'] / total_val) * 100
                 c.setFillColor(COLORS['text'])
                 c.setFont("Helvetica-Bold", 7)

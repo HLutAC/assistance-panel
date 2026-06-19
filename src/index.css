@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary-500: #1d4ed8; /* Blue 700 para acentos fuertes */
-  --color-primary-600: #1e40af; /* Blue 800 */
-  --color-primary-400: #3b82f6; /* Blue 500 */
+  --color-primary-500: #1d4ed8;
+  --color-primary-600: #1e40af;
+  --color-primary-400: #3b82f6;
   --color-orange-500: #f97316;
   --color-slate-50: #f8fafc;
   --color-slate-100: #f1f5f9;
@@ -18,53 +18,16 @@
   }
 
   body {
-    background-color: #030712 !important;
-    @apply text-slate-800 font-sans antialiased overflow-hidden m-0;
+    background-color: #f8fafc !important;
+    @apply text-slate-800 font-sans antialiased m-0;
     -webkit-font-smoothing: antialiased;
-    background-image: 
-      radial-gradient(circle at 10% 10%, rgba(29, 78, 216, 0.15) 0%, transparent 40%),
-      radial-gradient(circle at 90% 90%, rgba(249, 115, 22, 0.1) 0%, transparent 40%) !important;
-    background-attachment: fixed;
   }
 }
 
 @layer components {
-  .polaris-container {
-    @apply relative w-full h-screen p-4 md:p-8 overflow-hidden flex flex-col;
-  }
-
-  .polaris-glass {
-    background-color: #ffffff !important;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-    position: relative;
-    transition: all 0.5s;
-    border-radius: 1.5rem;
-    @apply md:rounded-[2rem];
-  }
-
-  .polaris-header {
-    @apply flex items-center justify-between border-b border-slate-100 pb-6 mb-8;
-  }
-
-  .nav-dock {
-    @apply fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center space-x-2 z-50 p-2 bg-white/90 backdrop-blur-md border border-slate-100 rounded-2xl shadow-xl max-w-[95vw] overflow-x-auto whitespace-nowrap;
-  }
-
-  .nav-item {
-    @apply px-5 py-2.5 rounded-xl text-slate-500 font-black text-[10px] uppercase tracking-widest transition-all duration-300 cursor-pointer hover:bg-slate-50;
-  }
-
-  .nav-item.active {
-    @apply bg-blue-700 text-white shadow-lg shadow-blue-900/10;
-  }
-
-  .nav-item-orange.active {
-    @apply bg-orange-500 text-white shadow-lg shadow-orange-900/10;
-  }
-
+  /* Used inside components like DataTable, AnalyticsView */
   .polaris-card {
-    @apply p-6 bg-white border border-slate-100 rounded-2xl hover:shadow-[0_8px_30px_-4px_rgba(203,213,225,0.5)] transition-all duration-500 relative overflow-hidden;
+    @apply p-5 md:p-6 bg-white border border-slate-200 rounded-xl md:rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden;
   }
 
   .tech-label-light {
@@ -72,17 +35,17 @@
   }
 
   .tech-badge-indigo {
-    @apply px-2 py-0.5 bg-indigo-50 border border-indigo-100/50 text-indigo-500 text-[10px] font-black rounded-lg;
+    @apply px-2 py-0.5 bg-indigo-50 border border-indigo-100/50 text-indigo-600 text-[10px] font-black rounded-lg;
   }
 
   .tech-badge-cyan {
-    @apply px-2 py-0.5 bg-cyan-50 border border-cyan-100/50 text-cyan-500 text-[10px] font-black rounded-lg;
+    @apply px-2 py-0.5 bg-cyan-50 border border-cyan-100/50 text-cyan-600 text-[10px] font-black rounded-lg;
   }
 }
 
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -90,7 +53,7 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  @apply bg-slate-200 rounded-full hover:bg-primary-500/20 transition-colors;
+  @apply bg-slate-300 rounded-full hover:bg-slate-400 transition-colors;
 }
 
 @media print {
@@ -98,4 +61,35 @@
     @apply bg-white text-black overflow-auto;
     background: none;
   }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #e2e8f0;
+}
+
+.skeleton-shimmer::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.5) 20%,
+    rgba(255, 255, 255, 0.8) 50%,
+    rgba(255, 255, 255, 0.5) 80%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmer 2s infinite;
+  content: '';
 }

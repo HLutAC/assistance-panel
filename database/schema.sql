@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS integrantes (
     id VARCHAR(50) PRIMARY KEY,
     nombre VARCHAR(100),
     apellido VARCHAR(100),
-    escuela VARCHAR(200)
+    departamento VARCHAR(200)
 );
 
 CREATE TABLE IF NOT EXISTS eventos (
