@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:15-alpine
@@ -11,29 +9,34 @@ services:
       POSTGRES_DB: ${DB_NAME:-smartaccess_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:z # Inicializar tablas de personas/eventos
     ports:
       - "5434:5432" # Puerto interno 5432 expuesto al 5434 para evitar conflictos
 
   backend:
     build:
-      context: .
-      dockerfile: docker/Dockerfile.backend
+      context: ../backend
+      dockerfile: ../docker/Dockerfile.backend
     container_name: smartaccess_backend
     restart: always
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-lut}:${DB_PASSWORD:-polaris_pass}@db:5432/${DB_NAME:-smartaccess_db}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-lut}
+      DB_PASSWORD: ${DB_PASSWORD:-polaris_pass}
+      DB_NAME: ${DB_NAME:-smartaccess_db}
       SECRET_KEY: ${SECRET_KEY:-polaris-super-secret-key-2026}
     depends_on:
       - db
     ports:
       - "8000:8000"
     volumes:
-      - ./uploads:/app/uploads # Persistir fotos/reportes
+      - ../backend/uploads:/app/uploads:z # Persistir fotos/reportes
 
   frontend:
     build:
-      context: .
-      dockerfile: docker/Dockerfile.frontend
+      context: ../frontend
+      dockerfile: ../docker/Dockerfile.frontend
     container_name: smartaccess_frontend
     restart: always
     depends_on:

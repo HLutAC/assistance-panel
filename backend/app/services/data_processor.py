@@ -6,26 +6,9 @@ import json
 import glob
 import psycopg2
 from psycopg2 import extras
-from dotenv import load_dotenv
 
-# Cargar variables de entorno
-load_dotenv()
-
-def get_db_connection():
-    try:
-        # Usar ruta absoluta dinámica para el socket de PG
-        default_host = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".pgdata/tmp")
-        conn = psycopg2.connect(
-            dbname=os.getenv("DB_NAME", "smartaccess_db"),
-            user=os.getenv("DB_USER", "admin"),
-            password=os.getenv("DB_PASSWORD", ""),
-            host=os.getenv("DB_HOST", default_host),
-            port=os.getenv("DB_PORT", "5433")
-        )
-        return conn
-    except Exception as e:
-        print(f"Error conectando a PostgreSQL: {e}")
-        return None
+from app.core.database import get_db_connection
+from app.core.config import PERSONAL_INFO_CSV_FILE, MAPPING_CONFIG_FILE
 
 def upsert_to_db(processed_data, source_file):
     conn = get_db_connection()
@@ -70,10 +53,10 @@ def process_file(file_path):
     if not os.path.exists(file_path):
         return {"error": f"Archivo no encontrado en {file_path}"}
 
-    personal_info_path = os.getenv("PERSONAL_INFO_CSV", "Personal_information.csv")
+    personal_info_path = PERSONAL_INFO_CSV_FILE
     mapping = {}
-    if os.path.exists("config.json"):
-        with open("config.json", 'r', encoding='utf-8') as f:
+    if os.path.exists(MAPPING_CONFIG_FILE):
+        with open(MAPPING_CONFIG_FILE, 'r', encoding='utf-8') as f:
             config = json.load(f)
             mapping = {k: tuple(v) for k, v in config.get("mapping", {}).items()}
 
@@ -116,14 +99,24 @@ def process_file(file_path):
     return {"success": True, "records": len(processed_data), "source": os.path.basename(file_path)}
 
 def find_latest_csv(pattern="Transacciones_*.csv"):
-    files = glob.glob(pattern)
-    if not files: files = glob.glob(f"*/{pattern}")
+    # Buscar en el directorio backend
+    backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    files = glob.glob(os.path.join(backend_dir, pattern))
+    if not files: files = glob.glob(os.path.join(backend_dir, "*", pattern))
     if not files: return None
     files.sort(key=lambda x: (os.path.basename(x), os.path.getmtime(x)), reverse=True)
     return files[0]
 
 def process_data():
     file_path = os.getenv("TRANSACTIONS_CSV")
+    if file_path:
+        backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        full_path = os.path.join(backend_dir, file_path)
+        if os.path.exists(full_path):
+            file_path = full_path
+        elif not os.path.exists(file_path):
+            file_path = None
+            
     if not file_path or not os.path.exists(file_path):
         file_path = find_latest_csv()
     if not file_path:

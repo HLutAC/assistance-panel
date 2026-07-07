@@ -9,27 +9,9 @@ from psycopg2 import extras
 from datetime import datetime, timedelta
 import requests
 from requests.auth import HTTPDigestAuth
-from dotenv import load_dotenv
 
-# Cargar variables de entorno
-load_dotenv()
-
-# Cargar configuración de dispositivos
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "devices.json")
-DEVICES_CONFIG = []
-if os.path.exists(CONFIG_FILE):
-    with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
-        DEVICES_CONFIG = json.load(f)
-
-def get_db_connection():
-    default_host = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".pgdata/tmp")
-    return psycopg2.connect(
-        dbname=os.getenv("DB_NAME", "smartaccess_db"),
-        user=os.getenv("DB_USER", "admin"),
-        password=os.getenv("DB_PASSWORD", ""),
-        host=os.getenv("DB_HOST", default_host),
-        port=os.getenv("DB_PORT", "5433")
-    )
+from app.core.database import get_db_connection
+from app.core.config import DEVICES_CONFIG, PERSONAL_INFO_CSV_FILE
 
 def parse_device_info(name):
     name_upper = name.upper()
@@ -49,14 +31,13 @@ def parse_device_info(name):
 
 def get_device_info(ip):
     for group in DEVICES_CONFIG:
-        for item in group['items']:
+        for item in group.get('items', []):
             if item['ip'] == ip:
                 carril, tipo_movimiento = parse_device_info(item['name'])
                 return carril, tipo_movimiento, item['name']
     return "Desconocido", "Desconocido", "Dispositivo Desconocido"
 
 def get_local_tz_offset():
-    # Devuelve el offset local actual de la máquina (ej: -05:00 o +08:00)
     offset_seconds = -time.timezone if time.daylight == 0 else -time.altzone
     offset_hours = offset_seconds / 3600.0
     hours = int(offset_hours)
@@ -65,7 +46,7 @@ def get_local_tz_offset():
     return f"{sign}{abs(hours):02d}:{abs(minutes):02d}"
 
 def load_personal_info():
-    personal_info_path = os.getenv("PERSONAL_INFO_CSV", "Personal_information.csv")
+    personal_info_path = PERSONAL_INFO_CSV_FILE
     personal_info = {}
     if os.path.exists(personal_info_path):
         try:
@@ -84,7 +65,6 @@ def load_personal_info():
     return personal_info
 
 def fetch_isapi_events(ip, username, password, start_time, end_time):
-    # Formatear timestamps con el offset de zona horaria local
     offset = get_local_tz_offset()
     start_str = start_time.strftime("%Y-%m-%dT%H:%M:%S") + offset
     end_str = end_time.strftime("%Y-%m-%dT%H:%M:%S") + offset
@@ -98,15 +78,14 @@ def fetch_isapi_events(ip, username, password, start_time, end_time):
             "searchID": search_id,
             "searchResultPosition": 0,
             "maxResults": 1000,
-            "major": 5,  # ACS_EVENT_MAJOR_TYPE_EVENT
-            "minor": 0,  # Todos los subtipos (tarjeta, cara, qr, etc.)
+            "major": 5,
+            "minor": 0,
             "startTime": start_str,
             "endTime": end_str
         }
     }
     
     try:
-        # Timeout corto por si el dispositivo está desconectado físicamente
         response = requests.post(url, json=payload, auth=auth, timeout=3.5)
         if response.status_code == 200:
             return response.json()
@@ -137,8 +116,6 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         
     personal_info = load_personal_info()
     
-    # ── FASE 1: Parseo y filtrado ──
-    # Descartar eventos sin ID, sin nombre o con nombre "Desconocido"
     parsed_events = []
     for event in info_list:
         person_id = event.get("employeeNoString")
@@ -148,7 +125,6 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         person_id = str(person_id).strip()
         raw_name = event.get("name", "").strip()
         
-        # Filtrar personas desconocidas (sin registro en terminal)
         if not raw_name or raw_name.lower() == "desconocido":
             continue
         
@@ -161,7 +137,6 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         except Exception:
             continue
             
-        # Resolver nombre, apellido y departamento desde CSV maestro
         if person_id in personal_info:
             nombre = personal_info[person_id]["nombre"]
             apellido = personal_info[person_id]["apellido"]
@@ -186,17 +161,15 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         print(f"[{ip_address}] Todos los eventos fueron filtrados (desconocidos). 0 registros válidos.")
         return 0, 0
     
-    # ── FASE 2: Ordenar y deduplicar por regla de 5 minutos ──
-    # Mismo person_id + mismo tipo_movimiento + mismo carril en menos de 5 min = duplicado
     parsed_events.sort(key=lambda x: (x["person_id"], x["dt"]))
     
     cleaned_events = []
-    last_seen = {}  # clave: (person_id, tipo_movimiento, carril) -> último datetime
+    last_seen = {}
     for ev in parsed_events:
         key = (ev["person_id"], ev["tipo_movimiento"], ev["carril"])
         if key in last_seen:
             diff_seconds = (ev["dt"] - last_seen[key]).total_seconds()
-            if diff_seconds < 300:  # menos de 5 minutos → duplicado
+            if diff_seconds < 300:
                 continue
         last_seen[key] = ev["dt"]
         cleaned_events.append(ev)
@@ -204,7 +177,6 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
     conn = get_db_connection()
     cur = conn.cursor()
 
-    # ── FASE 2.5: Filtro de Falsos Positivos (SALIDA sin INGRESO) ──
     final_events = []
     falsos_positivos = 0
     try:
@@ -212,7 +184,6 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
             if ev["tipo_movimiento"] == "SALIDA":
                 check_time = ev["dt"] - timedelta(hours=14)
                 
-                # Check current batch first
                 has_batch_ingreso = any(
                     e["person_id"] == ev["person_id"] and e["tipo_movimiento"] == "INGRESO" and check_time <= e["dt"] <= ev["dt"]
                     for e in cleaned_events
@@ -235,12 +206,11 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
             final_events.append(ev)
     except Exception as e:
         print(f"[{ip_address}] Error en filtro de falsos positivos: {e}")
-        final_events = cleaned_events # fallback
-
+        final_events = cleaned_events
+ 
     descartados = len(info_list) - len(final_events)
     print(f"[{ip_address}] Filtrado: {len(info_list)} crudos → {len(final_events)} limpios ({descartados} descartados, {falsos_positivos} falsos positivos)")
     
-    # ── FASE 3: Insertar en PostgreSQL ──
     integrantes_sincronizados = 0
     eventos_sincronizados = 0
     
@@ -250,16 +220,13 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
         seen_integrante_ids = set()
         
         for ev in final_events:
-            # Integrantes (dedup por ID en el lote)
             if ev["person_id"] not in seen_integrante_ids:
                 integrantes_to_insert.append((ev["person_id"], ev["nombre"], ev["apellido"], ev["departamento"]))
                 seen_integrante_ids.add(ev["person_id"])
             
-            # Eventos
             source = f"ISAPI: {ip_address}"
             eventos_to_insert.append((ev["person_id"], ev["dt"], ev["tipo_movimiento"], ev["carril"], source))
         
-        # Upsert integrantes
         if integrantes_to_insert:
             upsert_integrante_sql = """
             INSERT INTO integrantes (id, nombre, apellido, departamento)
@@ -269,7 +236,6 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
             extras.execute_batch(cur, upsert_integrante_sql, integrantes_to_insert)
             integrantes_sincronizados = len(integrantes_to_insert)
             
-        # Upsert eventos
         if eventos_to_insert:
             upsert_evento_sql = """
             INSERT INTO eventos (person_id, timestamp, tipo_movimiento, carril, source_file)
@@ -292,7 +258,6 @@ def sync_device_events(ip_address, username, password, duration_minutes=60):
     return integrantes_sincronizados, eventos_sincronizados
 
 def is_device_online(ip):
-    # Verifica la conectividad TCP en puertos comunes
     for port in [80, 8000]:
         try:
             with socket.create_connection((ip, port), timeout=0.6):
@@ -309,7 +274,6 @@ def sync_all_devices(duration_minutes=60):
     total_evt = 0
     devices_processed = 0
     
-    # Filtrar dispositivos de la categoría de Reconocimiento Facial
     facial_devices = []
     for group in DEVICES_CONFIG:
         if group.get("category") == "Reconocimiento Facial":
@@ -338,6 +302,5 @@ def sync_all_devices(duration_minutes=60):
     }
 
 if __name__ == "__main__":
-    # Prueba de ejecución manual (sincronizar última hora)
     res = sync_all_devices(60)
     print("Sincronización completada:", res)

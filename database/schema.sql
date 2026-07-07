@@ -14,3 +14,7 @@ CREATE TABLE IF NOT EXISTS eventos (
     source_file VARCHAR(255),
     UNIQUE(person_id, timestamp, tipo_movimiento, carril)
 );
+
+-- Activar Row-Level Security (RLS) como defensa de seguridad en PostgreSQL
+ALTER TABLE integrantes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;

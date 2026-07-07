@@ -1,23 +1,15 @@
-import csv
+import sys
 import os
-import psycopg2
+import csv
 from dotenv import load_dotenv
 
-load_dotenv()
+# Add backend directory to sys.path to allow import of app
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-def get_db_connection():
-    # Usar ruta absoluta dinámica para el socket de PG
-    default_host = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".pgdata/tmp")
-    return psycopg2.connect(
-        dbname=os.getenv("DB_NAME", "smartaccess_db"),
-        user=os.getenv("DB_USER", "lut-bazzite"),
-        password=os.getenv("DB_PASSWORD", ""),
-        host=os.getenv("DB_HOST", default_host),
-        port=os.getenv("DB_PORT", "5433")
-    )
+from app.core.database import get_db_connection
 
 def reconcile_data():
-    csv_path = "Personal_information.csv"
+    csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Personal_information.csv")
     if not os.path.exists(csv_path):
         print(f"Error: {csv_path} no encontrado.")
         return

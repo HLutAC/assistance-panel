@@ -1,31 +1,31 @@
 # Standard framework ignores
-node_modules
-dist
+frontend/node_modules
+frontend/dist
 dist-ssr
 *.local
 
 # Data & Sensitive Info (CRITICAL)
 *.csv
 reporte_hikvision*.csv
-src/data/dashboard_data.json
+frontend/src/data/dashboard_data.json
 reporte_hikvision.md
 .env
-config.json
+backend/config.json
 es_limpias.csv
 transacciones_limpias.csv
 
 # Python & DB
-venv/
-.pgdata/
+backend/venv/
+database/.pgdata/
 __pycache__/
-uploads/
+backend/uploads/
 *.log
 
 # Framework "Noise" (Minimized Repo)
-package-lock.json
-eslint.config.js
-tsconfig.app.json
-tsconfig.node.json
+frontend/package-lock.json
+frontend/eslint.config.js
+frontend/tsconfig.app.json
+frontend/tsconfig.node.json
 build.log
 
 ### react ###
@@ -55,5 +55,5 @@ sketch
 *.sln
 *.sw?
 # Personal
-devices.json
+backend/devices.json
 logo_unam.svg
